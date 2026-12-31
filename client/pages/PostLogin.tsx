@@ -36,26 +36,16 @@ function percent(value: number, total: number) {
   return total ? Math.round((value / total) * 100) : 0;
 }
 
-function sqlValue(value: string | null) {
-  return value === null ? "null" : `'${value.replace(/'/g, "''")}'`;
-}
-
-function makeSql(members: Member[]) {
-  if (!members.length) return "-- لا يوجد منخرطون يطابقون عوامل التصفية المحددة.\n";
-  const rows = members.map((member) => `(${[
-    sqlValue(member.nom),
-    sqlValue(member.prenom),
-    sqlValue(member.date_naissance),
-    "null",
-    sqlValue(member.categorie),
-    sqlValue(member.rang),
-    sqlValue(member.rang_detail),
-    sqlValue(member.sexe),
-    sqlValue(member.fara),
-    String(member.saison),
-    sqlValue(member.statut),
-  ].join(", ")})`);
-  return `insert into public.membres (nom, prenom, date_naissance, numero_adhesion, categorie, rang, rang_detail, sexe, fara, saison, statut) values\n${rows.join(",\n")};\n`;
+function makeExcelRows(members: Member[]) {
+  return members.map((member) => ({
+    nom: member.nom,
+    prenom: member.prenom,
+    date_naissance: member.date_naissance ?? "",
+    numero_adhesion: "" as const,
+    categorie: categoryFor(member.categorie)?.name ?? member.categorie,
+    rang: member.rang ? RANK_LABELS[member.rang] ?? member.rang : "",
+    statut: statusLabel(member.statut),
+  }));
 }
 
 async function makePdf(members: Member[]) {
@@ -159,7 +149,7 @@ export default function PostLogin() {
   const [editing, setEditing] = useState<Member | null>(null);
   const [form, setForm] = useState<MemberInput>(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [exportFormat, setExportFormat] = useState<"sql" | "pdf">("sql");
+  const [exportFormat, setExportFormat] = useState<"xlsx" | "pdf">("xlsx");
   const [exporting, setExporting] = useState(false);
   const [exportUrl, setExportUrl] = useState("");
 
@@ -291,19 +281,18 @@ export default function PostLogin() {
     setError("");
     setExportUrl("");
     try {
-      const content = exportFormat === "sql" ? toBase64(makeSql(filteredMembers)) : await makePdf(filteredMembers);
+      const filters = { search, categorie: categoryFilter, statut: statusFilter, sexe: genderFilter };
+      const exportPayload = exportFormat === "xlsx"
+        ? { format: exportFormat, rows: makeExcelRows(filteredMembers), filters }
+        : { format: exportFormat, content: await makePdf(filteredMembers), filters };
       const response = await fetch(`${API_BASE}/api/documents`, {
         method: "POST",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({
-          format: exportFormat,
-          content,
-          filters: { search, categorie: categoryFilter, statut: statusFilter, sexe: genderFilter },
-        }),
+        body: JSON.stringify(exportPayload),
       });
       if (!response.ok) throw new Error(await responseError(response));
-      const body = await response.json() as { url: string };
-      setExportUrl(body.url);
+      const resultBody = await response.json() as { url: string };
+      setExportUrl(resultBody.url);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر إنشاء المستند.");
     } finally {
@@ -325,8 +314,8 @@ export default function PostLogin() {
             <label className="flex h-10 items-center gap-2 rounded-lg border bg-white px-3 text-sm">
               <FileText size={16} className="text-slate-500" />
               <span className="sr-only">صيغة التصدير</span>
-              <select value={exportFormat} onChange={(event) => setExportFormat(event.target.value as "sql" | "pdf")} className="bg-transparent outline-none">
-                <option value="sql">SQL</option><option value="pdf">PDF</option>
+              <select value={exportFormat} onChange={(event) => setExportFormat(event.target.value as "xlsx" | "pdf")} className="bg-transparent outline-none">
+                <option value="xlsx">إكسل (.xlsx)</option><option value="pdf">PDF</option>
               </select>
             </label>
             <Button variant="outline" onClick={() => void exportRows()} disabled={exporting} className="border-slate-200 bg-white"><Download size={16} />{exporting ? "جارٍ الإنشاء…" : "تصدير"}</Button>
