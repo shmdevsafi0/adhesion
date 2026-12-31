@@ -46,6 +46,7 @@ function makeSql(members: Member[]) {
     sqlValue(member.nom),
     sqlValue(member.prenom),
     sqlValue(member.date_naissance),
+    "null",
     sqlValue(member.categorie),
     sqlValue(member.rang),
     sqlValue(member.rang_detail),
@@ -54,7 +55,7 @@ function makeSql(members: Member[]) {
     String(member.saison),
     sqlValue(member.statut),
   ].join(", ")})`);
-  return `insert into public.membres (nom, prenom, date_naissance, categorie, rang, rang_detail, sexe, fara, saison, statut) values\n${rows.join(",\n")};\n`;
+  return `insert into public.membres (nom, prenom, date_naissance, numero_adhesion, categorie, rang, rang_detail, sexe, fara, saison, statut) values\n${rows.join(",\n")};\n`;
 }
 
 async function makePdf(members: Member[]) {
@@ -71,18 +72,19 @@ async function makePdf(members: Member[]) {
   pdf.setR2L(true);
   const drawArabic = (text: string, x: number, y: number, options: { align?: "left" | "center" | "right" } = {}) =>
     pdf.text(pdf.processArabic(text), x, y, options);
-  const headers = ["الاسم العائلي", "الاسم الشخصي", "تاريخ الميلاد", "الفئة", "الرتبة", "الحالة"];
+  const headers = ["الاسم العائلي", "الاسم الشخصي", "تاريخ الميلاد", "رقم الانخراط", "الفئة", "الرتبة", "الحالة"];
   const rows = members.map((member) => [
     member.nom,
     member.prenom,
     member.date_naissance ?? "—",
+    "",
     categoryFor(member.categorie)?.name ?? member.categorie,
     member.rang ? RANK_LABELS[member.rang] ?? member.rang : "—",
     statusLabel(member.statut),
   ]);
   const pageWidth = pdf.internal.pageSize.getWidth();
   const margin = 8;
-  const widths = [39, 39, 37, 63, 48, 36];
+  const widths = [35, 35, 34, 38, 55, 42, 32];
   pdf.setFontSize(16);
   drawArabic("قائمة منخرطي الكشافة الحسنية المغربية", pageWidth - margin, 18, { align: "right" });
   pdf.setFontSize(10);
