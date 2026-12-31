@@ -80,9 +80,9 @@ async function makePdf(members: Member[]) {
       cell.style.cssText = "border:1px solid #d7dde4;background:#8b1e32;color:#fff;padding:12px;text-align:right;white-space:nowrap";
       headerRow.append(cell);
     });
-    const body = table.createTBody();
+    const tableBody = table.createTBody();
     pageRows.forEach((values) => {
-      const row = body.insertRow();
+      const row = tableBody.insertRow();
       values.forEach((value) => {
         const cell = row.insertCell();
         cell.textContent = value;
@@ -130,6 +130,8 @@ async function responseError(response: Response) {
     "Impossible de stocker le document.": "تعذر تخزين المستند.",
     "Impossible d’enregistrer les métadonnées du document.": "تعذر حفظ بيانات المستند.",
     "La base Supabase n’est pas configurée sur le serveur.": "لم يتم إعداد قاعدة بيانات Supabase على الخادم.",
+    "Authentification requise.": "يرجى تسجيل الدخول مجدداً.",
+    "Session expirée ou invalide. Reconnectez-vous.": "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً.",
   };
   return (body?.error && messages[body.error]) || body?.error || "حدث خطأ غير متوقع.";
 }
@@ -147,6 +149,7 @@ export default function PostLogin() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loadNetworkError, setLoadNetworkError] = useState(false);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -162,13 +165,18 @@ export default function PostLogin() {
   const loadMembers = async () => {
     setLoading(true);
     setError("");
+    setLoadNetworkError(false);
     try {
       const response = await fetch(`${API_BASE}/api/members`, { headers: getAuthHeaders() });
       if (!response.ok) throw new Error(await responseError(response));
-      const body = await response.json() as { members: Member[] };
-      setMembers(body.members);
+      const memberResponse = await response.json() as { members: Member[] };
+      setMembers(memberResponse.members);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحميل المنخرطين.");
+      const networkFailure = cause instanceof TypeError;
+      setLoadNetworkError(networkFailure);
+      setError(networkFailure
+        ? "تعذر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة."
+        : cause instanceof Error ? cause.message : "تعذر تحميل المنخرطين.");
     } finally {
       setLoading(false);
     }
@@ -329,7 +337,7 @@ export default function PostLogin() {
           </div>
         </div>
 
-        {error && <div role="alert" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
+        {error && <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><span>{error}</span>{loadNetworkError && <Button variant="outline" size="sm" onClick={() => void loadMembers()} disabled={loading}>إعادة المحاولة</Button>}</div>}
         {exportUrl && <div role="status" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><a href={exportUrl} target="_blank" rel="noreferrer" className="font-semibold underline">تنزيل المستند المُنشأ</a></div>}
 
         <section aria-label="عدد المنخرطين حسب الفئة" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
