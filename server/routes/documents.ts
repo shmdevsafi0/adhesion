@@ -87,6 +87,9 @@ router.post("/", async (req: Request, res: Response) => {
 
   if (insertError) {
     await supabase.storage.from("documents").remove([fileName]);
+    if (format === "xlsx" && insertError.code === "22P02") {
+      return res.status(409).json({ error: "Le format Excel n’est pas activé dans la base de données." });
+    }
     return res.status(502).json({ error: "Impossible d’enregistrer les métadonnées du document." });
   }
   return res.status(201).json({ document: data, url: publicUrl });

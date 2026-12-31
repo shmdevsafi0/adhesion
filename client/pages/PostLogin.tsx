@@ -129,6 +129,7 @@ async function responseError(response: Response) {
     "La taille du fichier est invalide.": "حجم الملف غير صالح.",
     "Impossible de stocker le document.": "تعذر تخزين المستند.",
     "Impossible d’enregistrer les métadonnées du document.": "تعذر حفظ بيانات المستند.",
+    "Le format Excel n’est pas activé dans la base de données.": "لم يتم تفعيل صيغة Excel في قاعدة البيانات. يجب تطبيق تحديث قاعدة البيانات أولاً.",
     "La base Supabase n’est pas configurée sur le serveur.": "لم يتم إعداد قاعدة بيانات Supabase على الخادم.",
     "Authentification requise.": "يرجى تسجيل الدخول مجدداً.",
     "Session expirée ou invalide. Reconnectez-vous.": "انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً.",
