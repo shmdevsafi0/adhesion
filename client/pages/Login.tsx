@@ -68,7 +68,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa]" dir="rtl">
+    <div className="min-h-screen bg-[#fafafa]" dir="rtl" lang="ar">
       <Header />
       <div className="flex items-center justify-center px-4 py-8 md:py-16 min-h-[calc(100vh-80px)]">
         <div className="w-full max-w-md bg-white border border-gray-100 p-10 rounded-3xl shadow-xl shadow-gray-200/50 animate-in zoom-in-95 duration-500">
@@ -145,7 +145,7 @@ export default function Login() {
             </div>
           </form>
           <div className="mt-8 text-center">
-            <p className="text-[10px] text-gray-300 font-bold uppercase tracking-[0.2em]">Version 2.2.0 • SHM-ECOS <br /> CREATED BY A.B</p>
+            <p className="text-[10px] text-gray-300 font-bold uppercase tracking-[0.2em]">الإصدار 2.2.0 • SHM-ECOS <br /> تطوير A.B</p>
           </div>
         </div>
       </div>

@@ -1,10 +1,10 @@
 export const CATEGORIES = [
-  { code: "0", name: "Bara'im", color: "#E0B400" },
-  { code: "1", name: "Ashbal wa Zaharat", color: "#1E5FAD" },
-  { code: "2", name: "Kshafa wa Morshidat", color: "#006d00" },
-  { code: "3", name: "Kshaf Mutaqaddim wa Morshida Mutaqaddima", color: "#C62828" },
-  { code: "4", name: "Jouala ou Dalilate", color: "#fdd892" },
-  { code: "5", name: "Al-Qada (encadrants/leaders)", color: "#b6b4af" },
+  { code: "0", name: "البراعم", color: "#E0B400" },
+  { code: "1", name: "الأشبال والزهرات", color: "#1E5FAD" },
+  { code: "2", name: "الكشافة والمرشدات", color: "#006d00" },
+  { code: "3", name: "الكشاف المتقدم والمرشدة المتقدمة", color: "#C62828" },
+  { code: "4", name: "الجوالة والدليلات", color: "#fdd892" },
+  { code: "5", name: "القيادة (القادة والمسؤولون)", color: "#b6b4af" },
 ] as const;
 
 export const RANKS_BY_CATEGORY: Record<string, string[]> = {
@@ -15,6 +15,27 @@ export const RANKS_BY_CATEGORY: Record<string, string[]> = {
   "4": ["Jouala", "Dalila"],
   "5": ["Qaid", "Qaida"],
 };
+
+export const RANK_LABELS: Record<string, string> = {
+  "Bar'oum": "برعم",
+  "Bar'ouma": "برعمة",
+  Chibl: "شبل",
+  Zahra: "زهرة",
+  Chef: "قائد",
+  Mourchida: "مرشدة",
+  "Chef Mutaqaddim": "قائد متقدم",
+  "Mourchida Mutaqaddima": "مرشدة متقدمة",
+  Jouala: "جوال",
+  Dalila: "دليلة",
+  Qaid: "قائد",
+  Qaida: "قائدة",
+};
+
+export const statusLabel = (status: MemberStatus | null) =>
+  status === "ancien" ? "قديم" : status === "nouveau" ? "جديد" : "—";
+
+export const genderLabel = (gender: MemberGender | null) =>
+  gender === "M" ? "ذكر" : gender === "F" ? "أنثى" : "—";
 
 export type MemberStatus = "ancien" | "nouveau";
 export type MemberGender = "M" | "F";
