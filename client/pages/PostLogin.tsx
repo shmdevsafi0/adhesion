@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import {
   BarChart3,
@@ -49,19 +50,7 @@ function makeExcelRows(members: Member[]) {
 }
 
 async function makePdf(members: Member[]) {
-  const fontResponse = await fetch("/fonts/NotoNaskhArabic.ttf");
-  const fontBytes = new Uint8Array(await fontResponse.arrayBuffer());
-  let fontBinary = "";
-  for (let offset = 0; offset < fontBytes.length; offset += 0x8000) {
-    fontBinary += String.fromCharCode(...fontBytes.subarray(offset, offset + 0x8000));
-  }
   const pdf = new jsPDF({ orientation: "landscape" });
-  pdf.addFileToVFS("NotoNaskhArabic.ttf", btoa(fontBinary));
-  pdf.addFont("NotoNaskhArabic.ttf", "NotoNaskhArabic", "normal");
-  pdf.setFont("NotoNaskhArabic");
-  pdf.setR2L(true);
-  const drawArabic = (text: string, x: number, y: number, options: { align?: "left" | "center" | "right" } = {}) =>
-    pdf.text(pdf.processArabic(text), x, y, options);
   const headers = ["الاسم العائلي", "الاسم الشخصي", "تاريخ الميلاد", "رقم الانخراط", "الفئة", "الرتبة", "الحالة"];
   const rows = members.map((member) => [
     member.nom,
@@ -72,41 +61,58 @@ async function makePdf(members: Member[]) {
     member.rang ? RANK_LABELS[member.rang] ?? member.rang : "—",
     statusLabel(member.statut),
   ]);
+  const pages = rows.length ? Array.from({ length: Math.ceil(rows.length / 14) }, (_, index) => rows.slice(index * 14, index * 14 + 14)) : [[]];
   const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
   const margin = 8;
-  const widths = [35, 35, 34, 38, 55, 42, 32];
-  pdf.setFontSize(16);
-  drawArabic("قائمة منخرطي الكشافة الحسنية المغربية", pageWidth - margin, 18, { align: "right" });
-  pdf.setFontSize(10);
-  drawArabic(`${members.length} منخرط · التصدير حسب عوامل التصفية المحددة`, pageWidth - margin, 26, { align: "right" });
-  let y = 36;
-  const drawHeader = () => {
-    pdf.setFillColor(241, 244, 247);
-    pdf.rect(margin, y - 6, pageWidth - margin * 2, 10, "F");
-    pdf.setFontSize(10);
-    let x = pageWidth - margin - 2;
-    headers.forEach((header, index) => {
-      drawArabic(header, x, y, { align: "right" });
-      x -= widths[index];
+  const availableWidth = pageWidth - margin * 2;
+  const availableHeight = pageHeight - margin * 2;
+
+  for (const [pageIndex, pageRows] of pages.entries()) {
+    const table = document.createElement("table");
+    table.dir = "rtl";
+    table.style.cssText = "border-collapse:collapse;width:100%;font:18px Tahoma,Arial,sans-serif;color:#18212b";
+    const head = table.createTHead();
+    const headerRow = head.insertRow();
+    headers.forEach((label) => {
+      const cell = document.createElement("th");
+      cell.textContent = label;
+      cell.style.cssText = "border:1px solid #d7dde4;background:#8b1e32;color:#fff;padding:12px;text-align:right;white-space:nowrap";
+      headerRow.append(cell);
     });
-    y += 10;
-  };
-  drawHeader();
-  rows.forEach((row) => {
-    if (y > pdf.internal.pageSize.getHeight() - 14) {
-      pdf.addPage();
-      y = 18;
-      drawHeader();
-    }
-    let x = pageWidth - margin - 2;
-    row.forEach((value, index) => {
-      drawArabic(pdf.splitTextToSize(value, widths[index] - 4)[0] ?? "", x, y, { align: "right" });
-      x -= widths[index];
+    const body = table.createTBody();
+    pageRows.forEach((values) => {
+      const row = body.insertRow();
+      values.forEach((value) => {
+        const cell = row.insertCell();
+        cell.textContent = value;
+        cell.style.cssText = "border:1px solid #d7dde4;padding:10px;text-align:right;min-height:24px";
+      });
     });
-    pdf.setDrawColor(225, 229, 234);
-    pdf.line(margin, y + 3, pageWidth - margin, y + 3);
-    y += 10;
-  });
+
+    const container = document.createElement("section");
+    container.dir = "rtl";
+    container.lang = "ar";
+    container.style.cssText = "position:fixed;left:-12000px;top:0;width:1200px;padding:28px;background:#fff;box-sizing:border-box;font:18px Tahoma,Arial,sans-serif;color:#18212b";
+    const title = document.createElement("h1");
+    title.textContent = "قائمة منخرطي الكشافة الحسنية المغربية";
+    title.style.cssText = "margin:0 0 8px;text-align:right;font-size:28px";
+    const subtitle = document.createElement("p");
+    subtitle.textContent = `${members.length} منخرط · التصدير حسب عوامل التصفية المحددة`;
+    subtitle.style.cssText = "margin:0 0 20px;text-align:right;font-size:16px;color:#64748b";
+    container.append(title, subtitle, table);
+    document.body.append(container);
+    await document.fonts.ready;
+    const canvas = await html2canvas(container, { scale: 1.5, backgroundColor: "#ffffff" });
+    container.remove();
+
+    if (pageIndex > 0) pdf.addPage();
+    const scale = Math.min(availableWidth / canvas.width, availableHeight / canvas.height);
+    const imageWidth = canvas.width * scale;
+    const imageHeight = canvas.height * scale;
+    pdf.addImage(canvas.toDataURL("image/png"), "PNG", (pageWidth - imageWidth) / 2, margin, imageWidth, imageHeight);
+  }
+
   return pdf.output("datauristring").split(",")[1];
 }
 
