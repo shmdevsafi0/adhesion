@@ -171,6 +171,7 @@ export default function PostLogin() {
   }));
   const total = members.length;
   const oldCount = members.filter((member) => member.statut === "ancien").length;
+  const newCount = members.filter((member) => member.statut === "nouveau").length;
   const boyCount = members.filter((member) => member.sexe === "M").length;
   const girlCount = members.filter((member) => member.sexe === "F").length;
   const pieGradient = total
@@ -311,16 +312,25 @@ export default function PostLogin() {
         {exportUrl && <div role="status" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><a href={exportUrl} target="_blank" rel="noreferrer" className="font-semibold underline">Télécharger le document généré</a></div>}
 
         <section aria-label="Effectifs par catégorie" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          {categoryCounts.map((category) => (
-            <Card key={category.code} className="border-0 p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <span className="mt-1 h-3 w-3 shrink-0 rounded-full ring-4 ring-slate-50" style={{ backgroundColor: category.color }} />
-                <span className="text-2xl font-bold tabular-nums">{category.count}</span>
-              </div>
-              <h2 className="mt-4 min-h-10 text-sm font-semibold leading-5">{category.name}</h2>
-              <p className="mt-2 text-xs text-slate-500">{percent(category.count, total)}% de l’effectif</p>
-            </Card>
-          ))}
+          {categoryCounts.map((category) => {
+            const group = members.filter((member) => member.categorie === category.code);
+            const groupBoys = group.filter((member) => member.sexe === "M").length;
+            const groupGirls = group.filter((member) => member.sexe === "F").length;
+            const groupOld = group.filter((member) => member.statut === "ancien").length;
+            const groupNew = group.filter((member) => member.statut === "nouveau").length;
+            return (
+              <Card key={category.code} className="border-0 p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full ring-4 ring-slate-50" style={{ backgroundColor: category.color }} />
+                  <span className="text-2xl font-bold tabular-nums">{category.count}</span>
+                </div>
+                <h2 className="mt-4 min-h-10 text-sm font-semibold leading-5">{category.name}</h2>
+                <p className="mt-2 text-xs text-slate-500">{percent(category.count, total)}% de l’effectif</p>
+                <p className="mt-1 text-xs text-slate-500">Garçons {percent(groupBoys, group.length)}% · Filles {percent(groupGirls, group.length)}%</p>
+                <p className="mt-1 text-xs text-slate-500">Anciens {percent(groupOld, group.length)}% · Nouveaux {percent(groupNew, group.length)}%</p>
+              </Card>
+            );
+          })}
         </section>
 
         <section aria-label="Indicateurs" className="mt-5 grid gap-4 md:grid-cols-3">
@@ -330,7 +340,7 @@ export default function PostLogin() {
           </Card>
           <Card className="flex items-center gap-4 border-0 p-5 shadow-sm">
             <div className="rounded-xl bg-amber-50 p-3 text-amber-700"><BarChart3 size={20} /></div>
-            <div className="min-w-0 flex-1"><p className="text-sm text-slate-500">Anciens / nouveaux</p><div className="mt-1 flex justify-between text-sm font-semibold"><span>Anciens {percent(oldCount, total)}%</span><span>Nouveaux {percent(total - oldCount, total)}%</span></div><div className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-100"><span className="bg-amber-500" style={{ width: `${percent(oldCount, total)}%` }} /><span className="bg-emerald-500" style={{ width: `${percent(total - oldCount, total)}%` }} /></div></div>
+            <div className="min-w-0 flex-1"><p className="text-sm text-slate-500">Anciens / nouveaux</p><div className="mt-1 flex justify-between text-sm font-semibold"><span>Anciens {percent(oldCount, total)}%</span><span>Nouveaux {percent(newCount, total)}%</span></div><div className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-100"><span className="bg-amber-500" style={{ width: `${percent(oldCount, total)}%` }} /><span className="bg-emerald-500" style={{ width: `${percent(newCount, total)}%` }} /></div></div>
           </Card>
           <Card className="flex items-center gap-4 border-0 p-5 shadow-sm">
             <div className="rounded-xl bg-blue-50 p-3 text-blue-700"><Users size={20} /></div>
@@ -373,7 +383,7 @@ export default function PostLogin() {
             </div>
           </div>
           {loading ? <div className="p-12 text-center text-sm text-slate-500">Chargement des membres…</div> : filteredMembers.length === 0 ? <div className="p-12 text-center"><Users className="mx-auto text-slate-300" size={32} /><p className="mt-3 font-medium text-slate-700">{members.length ? "Aucun membre ne correspond aux filtres." : "Aucun membre enregistré pour le moment."}</p><p className="mt-1 text-sm text-slate-500">{members.length ? "Modifiez les filtres pour afficher des résultats." : "Ajoutez un membre pour commencer."}</p></div> : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">R.T.</th><th className="px-5 py-3">Nom</th><th className="px-5 py-3">Prénom</th><th className="px-5 py-3">Date de naissance</th><th className="px-5 py-3">Catégorie</th><th className="px-5 py-3">Rang</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredMembers.map((member) => { const category = categoryFor(member.categorie); return <tr key={member.id} className="hover:bg-slate-50/70"><td className="px-5 py-3 tabular-nums">{member.r_t}</td><td className="px-5 py-3 font-medium">{member.nom}</td><td className="px-5 py-3">{member.prenom}</td><td className="px-5 py-3 tabular-nums">{member.date_naissance ?? "—"}</td><td className="px-5 py-3"><span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: category?.color }} />{category?.name}</span></td><td className="px-5 py-3">{member.rang_detail || member.rang || "—"}</td><td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${member.statut === "ancien" ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{member.statut === "ancien" ? "Ancien" : "Nouveau"}</span></td><td className="px-5 py-3"><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={() => openEdit(member)} aria-label={`Modifier ${member.prenom} ${member.nom}`}><Pencil size={16} /></Button><Button variant="ghost" size="icon" onClick={() => void deleteMember(member)} aria-label={`Supprimer ${member.prenom} ${member.nom}`} className="text-red-600 hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></Button></div></td></tr>; })}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">R.T.</th><th className="px-5 py-3">Nom</th><th className="px-5 py-3">Prénom</th><th className="px-5 py-3">Date de naissance</th><th className="px-5 py-3">Catégorie</th><th className="px-5 py-3">Sexe</th><th className="px-5 py-3">Rang</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredMembers.map((member) => { const category = categoryFor(member.categorie); return <tr key={member.id} className="hover:bg-slate-50/70"><td className="px-5 py-3 tabular-nums">{member.r_t}</td><td className="px-5 py-3 font-medium">{member.nom}</td><td className="px-5 py-3">{member.prenom}</td><td className="px-5 py-3 tabular-nums">{member.date_naissance ?? "—"}</td><td className="px-5 py-3"><span className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: category?.color }} />{category?.name}</span></td><td className="px-5 py-3">{member.sexe === "M" ? "Garçon" : member.sexe === "F" ? "Fille" : "—"}</td><td className="px-5 py-3">{member.rang_detail || member.rang || "—"}</td><td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${member.statut === "ancien" ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{member.statut === "ancien" ? "Ancien" : member.statut === "nouveau" ? "Nouveau" : "—"}</span></td><td className="px-5 py-3"><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={() => openEdit(member)} aria-label={`Modifier ${member.prenom} ${member.nom}`}><Pencil size={16} /></Button><Button variant="ghost" size="icon" onClick={() => void deleteMember(member)} aria-label={`Supprimer ${member.prenom} ${member.nom}`} className="text-red-600 hover:bg-red-50 hover:text-red-700"><Trash2 size={16} /></Button></div></td></tr>; })}</tbody></table></div>
           )}
         </section>
       </main>

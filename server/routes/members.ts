@@ -74,7 +74,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: "Vérifiez les informations du membre." });
   const supabase = getSupabase();
   if (!supabase) return unavailable(res);
-  const { data, error } = await supabase.from("membres").update(parsed.data).eq("id", req.params.id).select("*").single();
+  const { data, error } = await supabase.from("membres").update({ ...parsed.data, updated_at: new Date().toISOString() }).eq("id", req.params.id).select("*").single();
   if (error) return res.status(502).json({ error: "Impossible de modifier le membre." });
   return res.json({ member: data });
 });
