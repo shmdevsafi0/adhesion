@@ -61,25 +61,20 @@ empaqueté en fonction Netlify ; les données vivent dans **Supabase**.
 
 ---
 
-## 2 bis. Connexion (table Supabase)
+## 2 bis. Déploiement du portail Rapports sur Netlify
 
-Les comptes du portail Rapports vivent dans la table **`rapport_users`** :
+Configurer ces variables dans les paramètres d’environnement Netlify :
 
-1. Exécuter `supabase/AUTH.sql` dans Supabase → SQL Editor (crée la table,
-   active RLS et n'ouvre aucune policy : seul le serveur y accède).
-2. Créer un compte (mot de passe et PIN hachés en bcrypt) :
+- `AUTH_FIRST_NAME` et `AUTH_LAST_NAME` : identité de connexion.
+- `AUTH_PIN_HASH` et `AUTH_PASSWORD_HASH` : empreintes bcrypt du PIN et du mot de passe.
+- `JWT_SECRET` : secret aléatoire utilisé pour signer les sessions.
+- `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` : accès serveur aux membres et aux documents.
+- `AUTH_MEMBER_ID` : UUID facultatif utilisé pour renseigner `documents.genere_par`.
+- `CORS_ORIGIN` : origines supplémentaires autorisées, si l’API est appelée depuis un autre domaine.
 
-```bash
-node scripts/create-user.mjs --first Adnane --last Bennani \
-  --birth 1990-05-12 --pin 1234 --password "motdepasse" --role chef
-```
+Pour le site web Netlify, laisser `VITE_API_BASE_URL` vide : `/api/*` est servi par la fonction Netlify du même domaine. L’application Android peut utiliser l’URL de déploiement. Les secrets ne doivent jamais utiliser le préfixe `VITE_` ni être commités.
 
-3. La connexion passe par `POST /api/auth/login` : le serveur vérifie le
-   compte, applique un verrouillage après 5 échecs (15 min) et renvoie un JWT
-   de 30 jours. Aucun identifiant n'est présent dans le code du site.
-
-Dans l'APK, renseigner `VITE_API_BASE_URL` (URL du site déployé) pour que la
-connexion atteigne l'API.
+Avant d’activer les exports Excel, appliquer la migration `supabase/migrations/202606160002_add_xlsx_document_format.sql` au projet Supabase; elle ajoute `xlsx` à `public.document_format`.
 
 ## 3. Sessions et hors ligne
 
