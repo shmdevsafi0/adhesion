@@ -2,6 +2,8 @@ import "dotenv/config";
 import express, { type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth";
+import memberRoutes from "./routes/members";
+import documentRoutes from "./routes/documents";
 import { consume, getClientIp } from "./lib/rateLimit";
 
 const APP_ORIGINS = ["capacitor://localhost", "https://localhost", "http://localhost"];
@@ -97,6 +99,8 @@ export function createServer() {
 
   // Authentification par variables d’environnement.
   app.use("/api/auth", authRoutes);
+  app.use("/api/members", memberRoutes);
+  app.use("/api/documents", documentRoutes);
 
   // Example API routes
   app.get("/api/ping", (_req, res) => {

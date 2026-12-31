@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Menu } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import { isSessionValid } from "@/lib/auth";
 
 interface HeaderProps {
@@ -10,6 +11,7 @@ interface HeaderProps {
 
 export default function Header({ onMenuClick }: HeaderProps) {
   const isLoggedIn = isSessionValid();
+  const { signOut } = useAuth();
 
   return (
     <header className="bg-white border-b border-gray-100 px-6 py-4 sticky top-0 z-30 shadow-sm">
@@ -27,18 +29,27 @@ export default function Header({ onMenuClick }: HeaderProps) {
               الكشافة الحسنية المغربية
             </span>
             <span className="text-[10px] text-gray-400 font-medium uppercase tracking-[0.2em] -mt-1">
-              Scoutisme Hassania Marocain
+              فرع آسفي
             </span>
           </div>
         </Link>
 
-        {isLoggedIn ? (
+        {isLoggedIn && onMenuClick ? (
           <button
             onClick={onMenuClick}
             className="p-3 rounded-full text-gray-500 border border-gray-200 hover:border-primary/30 hover:text-primary transition-all"
             aria-label="فتح القائمة"
           >
             <Menu size={20} />
+          </button>
+        ) : isLoggedIn ? (
+          <button
+            onClick={signOut}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:border-primary/30 hover:text-primary"
+            aria-label="تسجيل الخروج"
+          >
+            <LogOut size={16} />
+            تسجيل الخروج
           </button>
         ) : (
           <Link
