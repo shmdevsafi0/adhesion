@@ -1,0 +1,108 @@
+import "dotenv/config";
+import express, { type Request, type Response, type NextFunction } from "express";
+import cors from "cors";
+import authRoutes from "./routes/auth";
+import { consume, getClientIp } from "./lib/rateLimit";
+
+const APP_ORIGINS = ["capacitor://localhost", "https://localhost", "http://localhost"];
+
+function buildCorsOrigins(): string[] {
+  return [
+    ...APP_ORIGINS,
+    ...(process.env.CORS_ORIGIN || "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ];
+}
+
+/** En-têtes de sécurité appliqués à toutes les réponses. */
+function securityHeaders(_req: Request, res: Response, next: NextFunction) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
+  res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  next();
+}
+
+/** Plafond général par IP sur l'API. */
+function apiLimiter(req: Request, res: Response, next: NextFunction) {
+  const ip = getClientIp(req as unknown as { headers: Record<string, unknown>; ip?: string });
+  const result = consume(`api:${ip}`, 60_000, 300);
+  if (!result.allowed) {
+    res.setHeader("Retry-After", String(result.retryAfterSeconds));
+    return res.status(429).json({ error: "طلبات كثيرة جدًا. أعد المحاولة بعد قليل." });
+  }
+  return next();
+}
+
+export function createServer() {
+  const app = express();
+
+  // Middleware
+  app.disable("x-powered-by");
+  app.set("trust proxy", true);
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true); // même origine / requête serveur
+        return callback(null, buildCorsOrigins().includes(origin));
+      },
+      methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Api-Key"],
+      maxAge: 600,
+    }),
+  );
+  app.use(securityHeaders);
+  app.use("/api", apiLimiter);
+  app.use(express.json({ limit: "10mb", type: "*/*" }));
+  app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+  // serverless-http fournit le corps en Buffer, que body-parser ignore : on le parse ici.
+  app.use((req, _res, next) => {
+    if (Buffer.isBuffer(req.body) && req.body.length > 0) {
+      try {
+        req.body = JSON.parse(req.body.toString("utf8"));
+      } catch {
+        // Corps non JSON : la validation de route le rejettera.
+      }
+    }
+    next();
+  });
+  app.use((req, _res, next) => {
+    if (typeof req.body === "string") {
+      try {
+        req.body = JSON.parse(req.body);
+      } catch {
+        // Corps malformé : la validation de route le rejettera.
+      }
+    }
+    next();
+  });
+  // Secours Netlify : si le flux est vide, on relit le corps brut de l'événement.
+  app.use((req, _res, next) => {
+    const raw = (req as any).eventBody;
+    const empty = !req.body || (typeof req.body === "object" && Object.keys(req.body).length === 0);
+    if (typeof raw === "string" && raw.length > 0 && empty) {
+      try {
+        req.body = JSON.parse(raw);
+      } catch {
+        // Corps non JSON : la validation de route le rejettera.
+      }
+    }
+    next();
+  });
+
+  // Authentification par variables d’environnement.
+  app.use("/api/auth", authRoutes);
+
+  // Example API routes
+  app.get("/api/ping", (_req, res) => {
+    const ping = process.env.PING_MESSAGE ?? "ping";
+    res.json({ message: ping });
+  });
+
+  return app;
+}
