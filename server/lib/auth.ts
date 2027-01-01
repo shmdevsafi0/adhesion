@@ -40,6 +40,15 @@ export function issueRapportToken(userId: string, role: string): string {
   });
 }
 
+export function requireRapportAdmin(req: Request, res: Response, next: NextFunction) {
+  return requireRapportAuth(req, res, () => {
+    if (req.rapport_user?.role !== "admin") {
+      return res.status(403).json({ error: "Accès réservé à l’administration." });
+    }
+    return next();
+  });
+}
+
 export function requireRapportAuth(req: Request, res: Response, next: NextFunction) {
   const secret = getSecret();
   if (!secret) {

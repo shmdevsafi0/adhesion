@@ -91,7 +91,7 @@ router.post("/login", async (req: Request, res: Response) => {
       return res.status(401).json({ error: "معلومات تسجيل الدخول غير صحيحة." });
     }
 
-    const token = issueRapportToken("env-auth-user", "chef");
+    const token = issueRapportToken("env-auth-user", "admin");
 
     return res.json({
       token,
@@ -100,7 +100,7 @@ router.post("/login", async (req: Request, res: Response) => {
         id: "env-auth-user",
         firstName: authConfig.firstName,
         lastName: authConfig.lastName,
-        role: "chef",
+        role: "admin",
       },
     });
   } catch (error) {
