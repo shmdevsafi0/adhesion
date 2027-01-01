@@ -1,14 +1,15 @@
 import { Link } from "react-router-dom";
-import { Menu } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { isSessionValid } from "@/lib/auth";
 
 interface HeaderProps {
   /** Ouvre le menu latéral. Optionnel : les pages publiques (connexion,
    *  inscription) n'ont pas de menu. */
   onMenuClick?: () => void;
+  onSignOut?: () => void;
 }
 
-export default function Header({ onMenuClick }: HeaderProps) {
+export default function Header({ onMenuClick, onSignOut }: HeaderProps) {
   const isLoggedIn = isSessionValid();
 
   return (
@@ -33,13 +34,23 @@ export default function Header({ onMenuClick }: HeaderProps) {
         </Link>
 
         {isLoggedIn ? (
-          <button
-            onClick={onMenuClick}
-            className="p-3 rounded-full text-gray-500 border border-gray-200 hover:border-primary/30 hover:text-primary transition-all"
-            aria-label="فتح القائمة"
-          >
-            <Menu size={20} />
-          </button>
+          onSignOut ? (
+            <button
+              onClick={onSignOut}
+              className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 hover:border-primary/30 hover:text-primary transition-all"
+            >
+              <LogOut size={16} />
+              <span>تسجيل الخروج</span>
+            </button>
+          ) : (
+            <button
+              onClick={onMenuClick}
+              className="p-3 rounded-full text-gray-500 border border-gray-200 hover:border-primary/30 hover:text-primary transition-all"
+              aria-label="فتح القائمة"
+            >
+              <Menu size={20} />
+            </button>
+          )
         ) : (
           <Link
             to="/login"
