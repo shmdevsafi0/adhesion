@@ -12,6 +12,7 @@ import { isSessionValid } from "@/lib/auth";
 
 import Login from "./pages/Login";
 import PostLogin from "./pages/PostLogin";
+import Statistics from "./pages/Statistics";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +28,7 @@ const App = () => {
               <Route path="/" element={<Navigate to={isSessionValid() ? "/dashboard" : "/login"} replace />} />
               <Route path="/login" element={<Login />} />
               <Route path="/dashboard" element={<ProtectedRoute><PostLogin /></ProtectedRoute>} />
+              <Route path="/stats" element={<ProtectedRoute><Statistics /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>

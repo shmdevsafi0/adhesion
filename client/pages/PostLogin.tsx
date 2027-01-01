@@ -27,6 +27,7 @@ import { API_BASE, getAuthHeaders } from "@/lib/auth";
 type MemberType = "users" | "users_achbal" | "users_kachaf" | "user_chefs";
 type AdhesionField = "papiers_fournis" | "paiement_effectue";
 type ExportFilter = "all" | "paid" | "papers" | "both";
+type ExportCategory = MemberType | "all";
 
 const EXPORT_FILTERS: { value: ExportFilter; label: string; description: string }[] = [
   { value: "all", label: "جميع المنخرطين", description: "بما فيهم من لا يملكون سجلاً" },
@@ -60,10 +61,14 @@ type MembersResponse = {
 };
 
 const MEMBER_TYPES: { value: MemberType; label: string }[] = [
-  { value: "users", label: "جميع المنخرطين" },
+  { value: "users", label: "المستخدمون" },
   { value: "users_achbal", label: "الأشبال" },
   { value: "users_kachaf", label: "الكشاف" },
   { value: "user_chefs", label: "القادة والمسؤولون" },
+];
+const EXPORT_CATEGORIES: { value: ExportCategory; label: string }[] = [
+  { value: "all", label: "جميع الفئات" },
+  ...MEMBER_TYPES,
 ];
 
 async function apiRequest<T>(
@@ -167,6 +172,7 @@ export default function PostLogin() {
   const [reloadKey, setReloadKey] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
   const [exportFilter, setExportFilter] = useState<ExportFilter>("all");
+  const [exportCategory, setExportCategory] = useState<ExportCategory>("all");
   const [exporting, setExporting] = useState(false);
   const [result, setResult] = useState<MembersResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -207,7 +213,7 @@ export default function PostLogin() {
     setExporting(true);
     setNotice("");
     try {
-      const params = new URLSearchParams({ member_type: memberType, filter: exportFilter });
+      const params = new URLSearchParams({ member_type: exportCategory, filter: exportFilter });
       const response = await fetch(`${API_BASE}/api/members/export.csv?${params}`, {
         headers: getAuthHeaders(),
       });
@@ -218,7 +224,7 @@ export default function PostLogin() {
       const downloadUrl = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = downloadUrl;
-      link.download = `adhesions-${memberType}-${exportFilter}.csv`;
+      link.download = `adhesions-${exportCategory}-${exportFilter}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -333,11 +339,35 @@ export default function PostLogin() {
 
         <section aria-label="تصدير بيانات المنخرطين" className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-4">
-            <h2 className="font-black text-slate-800">تصدير بيانات هذه الفئة</h2>
-            <p className="mt-1 text-xs text-slate-500">ملف CSV متوافق مع Excel · في خيار الجميع تظهر الحالة غير المسجلة بوضوح.</p>
+            <h2 className="font-black text-slate-800">تصدير بيانات المنخرطين</h2>
+            <p className="mt-1 text-xs text-slate-500">ملف CSV متوافق مع Excel · عند اختيار الجميع تظهر الحالة غير المسجلة بوضوح.</p>
           </div>
+          <fieldset className="mb-4">
+            <legend className="mb-2 text-sm font-bold text-slate-700">فئة العضو</legend>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+              {EXPORT_CATEGORIES.map((category) => (
+                <label
+                  key={category.value}
+                  className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-colors ${
+                    exportCategory === category.value
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="adhesion-export-category"
+                    checked={exportCategory === category.value}
+                    onChange={() => setExportCategory(category.value)}
+                    className="accent-primary"
+                  />
+                  {category.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <fieldset>
-            <legend className="sr-only">اختر بيانات التصدير</legend>
+            <legend className="mb-2 text-sm font-bold text-slate-700">حالة الانخراط</legend>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {EXPORT_FILTERS.map((filter) => (
                 <label
@@ -364,7 +394,7 @@ export default function PostLogin() {
             </div>
           </fieldset>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">الفئة المحددة: {MEMBER_TYPES.find((type) => type.value === memberType)?.label}</p>
+            <p className="text-xs text-slate-500">الفئة المحددة: {EXPORT_CATEGORIES.find((category) => category.value === exportCategory)?.label}</p>
             <button
               type="button"
               disabled={exporting}

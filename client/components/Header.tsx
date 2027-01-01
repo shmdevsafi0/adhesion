@@ -35,13 +35,21 @@ export default function Header({ onMenuClick, onSignOut }: HeaderProps) {
 
         {isLoggedIn ? (
           onSignOut ? (
-            <button
+            <div className="flex items-center gap-2">
+              <Link
+                to="/stats"
+                className="rounded-full border border-gray-200 px-3 py-2 text-sm font-bold text-gray-600 hover:border-primary/30 hover:text-primary transition-all"
+              >
+                الإحصائيات
+              </Link>
+              <button
               onClick={onSignOut}
               className="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 hover:border-primary/30 hover:text-primary transition-all"
             >
               <LogOut size={16} />
               <span>تسجيل الخروج</span>
-            </button>
+              </button>
+            </div>
           ) : (
             <button
               onClick={onMenuClick}
