@@ -42,7 +42,7 @@ export function issueRapportToken(userId: string, role: string): string {
 
 export function requireRapportAdmin(req: Request, res: Response, next: NextFunction) {
   return requireRapportAuth(req, res, () => {
-    if (req.rapport_user?.role !== "admin") {
+    if (req.rapport_user?.role !== "admin" && req.rapport_user?.role !== "chef") {
       return res.status(403).json({ error: "Accès réservé à l’administration." });
     }
     return next();
